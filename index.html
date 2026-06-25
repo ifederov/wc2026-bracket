@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#08081a">
+  <title>WC 2026 · Bracket</title>
+  <style>
+    :root {
+      --bg: #08081a;
+      --surface: #111128;
+      --card: #16162e;
+      --border: #1f1f42;
+      --gold: #e8c84a;
+      --blue: #4a90e2;
+      --live: #ff3f3f;
+      --win: #2ecc71;
+      --text: #f0f0f0;
+      --muted: #6b6b8a;
+      --light: #a0a0c0;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro', 'Segoe UI', sans-serif;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      overscroll-behavior: none;
+    }
+
+    /* ── HEADER ── */
+    header {
+      flex-shrink: 0;
+      background: linear-gradient(180deg,#0d0d24 0%,#08081a 100%);
+      padding: 12px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 200;
+    }
+    .header-left { display:flex; align-items:center; gap:10px; }
+    .wc-icon {
+      width:34px; height:34px;
+      background: radial-gradient(circle,#e8c84a1a 0%,transparent 70%);
+      border: 1px solid #e8c84a33;
+      border-radius: 50%;
+      display: flex; align-items:center; justify-content:center;
+      font-size: 18px;
+    }
+    .header-titles h1 { font-size:15px; font-weight:800; color:var(--gold); letter-spacing:2px; line-height:1; }
+    .header-titles p  { font-size:10px; color:var(--muted); letter-spacing:1.5px; font-weight:600; margin-top:2px; }
+    .header-right { display:flex; flex-direction:column; align-items:flex-end; gap:4px; }
+    #update-time { font-size:10px; color:var(--muted); }
+    .refresh-btn {
+      background: var(--border); border:none; color:var(--light);
+      font-size:11px; font-weight:600; padding:5px 10px; border-radius:20px;
+      cursor:pointer; display:flex; align-items:center; gap:4px;
+    }
+    .refresh-btn:active { background:#2a2a50; }
+    .refresh-icon { font-size:13px; display:inline-block; }
+    .refresh-icon.spinning { animation: spin 0.7s linear infinite; }
+
+    /* ── LIVE BANNER ── */
+    #live-banner {
+      flex-shrink: 0;
+      display:none;
+      background: rgba(255,63,63,0.1);
+      border-bottom: 1px solid rgba(255,63,63,0.2);
+      padding:5px 16px;
+      font-size:11px; font-weight:700; color:var(--live);
+      letter-spacing:1px; text-align:center;
+    }
+    #live-banner.show { display:block; }
+    .live-dot {
+      display:inline-block; width:7px; height:7px;
+      background:var(--live); border-radius:50%;
+      margin-right:4px; vertical-align:middle;
+      animation: pulse 1.4s ease-in-out infinite;
+    }
+
+    /* ── TABS ── */
+    .tabs-wrap {
+      flex-shrink: 0;
+      background:var(--surface);
+      border-bottom:1px solid var(--border);
+      overflow-x:auto; scrollbar-width:none;
+    }
+    .tabs-wrap::-webkit-scrollbar { display:none; }
+    .tabs { display:flex; padding:0 4px; min-width:max-content; }
+    .tab {
+      padding:11px 14px;
+      font-size:12px; font-weight:700; color:var(--muted);
+      cursor:pointer; border-bottom:2px solid transparent;
+      white-space:nowrap; letter-spacing:0.5px;
+      transition:color 0.15s, border-color 0.15s;
+      display:flex; align-items:center; gap:4px;
+      user-select:none;
+    }
+    .tab.active         { color:var(--gold); border-bottom-color:var(--gold); }
+    .tab.has-live       { color:var(--live); }
+    .tab.has-live.active{ color:var(--live); border-bottom-color:var(--live); }
+    .tab.bracket-tab    { color:var(--light); }
+    .tab.bracket-tab.active { color:var(--gold); border-bottom-color:var(--gold); }
+    .tab-count {
+      background:var(--border); color:var(--muted);
+      font-size:9px; padding:1px 5px; border-radius:10px; font-weight:700;
+    }
+    .tab.active .tab-count { background:rgba(232,200,74,0.15); color:var(--gold); }
+
+    /* ── CONTENT AREA ── */
+    #content { flex:1; overflow:auto; -webkit-overflow-scrolling:touch; }
+
+    /* ── LIST VIEW ── */
+    #list-view { padding:12px; max-width:560px; margin:0 auto; padding-bottom:40px; }
+    .date-label {
+      font-size:11px; font-weight:700; color:var(--muted);
+      letter-spacing:1px; text-transform:uppercase; padding:10px 2px 6px;
+    }
+    .match-card {
+      background:var(--card); border:1px solid var(--border);
+      border-radius:14px; margin-bottom:10px; overflow:hidden;
+      animation: fadeIn 0.22s ease both;
+    }
+    .match-card:active { transform:scale(0.985); }
+    .match-card.live {
+      border-color:rgba(255,63,63,0.35);
+      box-shadow: 0 0 0 1px rgba(255,63,63,0.1), 0 4px 20px rgba(255,63,63,0.08);
+    }
+    .mc-head {
+      padding:7px 12px; display:flex; justify-content:space-between; align-items:center;
+      border-bottom:1px solid var(--border);
+    }
+    .mc-venue { font-size:11px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:55%; }
+    .status-pill { font-size:11px; font-weight:700; padding:3px 9px; border-radius:20px; white-space:nowrap; }
+    .pill-live { background:rgba(255,63,63,0.15); color:var(--live); }
+    .pill-pre  { background:rgba(74,144,226,0.12); color:var(--blue); }
+    .pill-post { background:rgba(107,107,138,0.15); color:var(--muted); }
+    .mc-body { padding:12px 12px 10px; }
+    .team-row { display:flex; align-items:center; padding:5px 0; }
+    .team-logo-wrap { width:32px; height:32px; flex-shrink:0; margin-right:10px; display:flex; align-items:center; justify-content:center; }
+    .team-logo { width:28px; height:28px; border-radius:50%; object-fit:cover; border:1px solid rgba(255,255,255,0.08); }
+    .team-flag-lg { font-size:22px; }
+    .team-name { flex:1; font-size:15px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .team-name.loser { color:var(--muted); font-weight:400; }
+    .team-score { font-size:24px; font-weight:800; min-width:30px; text-align:right; font-variant-numeric:tabular-nums; }
+    .team-score.win  { color:var(--win); }
+    .team-score.dash { color:var(--border); font-size:18px; }
+    .mc-divider { height:1px; background:var(--border); margin:2px 0; }
+    .mc-foot { padding:8px 10px; display:flex; gap:7px; border-top:1px solid var(--border); }
+    .btn-stats {
+      flex:1; display:flex; align-items:center; justify-content:center; gap:5px;
+      padding:9px 10px; border-radius:10px; font-size:12px; font-weight:700;
+      text-decoration:none; cursor:pointer; border:none;
+    }
+    .btn-fotmob { background:rgba(74,144,226,0.1); color:var(--blue); border:1px solid rgba(74,144,226,0.2); }
+    .btn-fotmob:active { background:rgba(74,144,226,0.2); }
+    .btn-espn { background:rgba(255,69,0,0.08); color:#ff6630; border:1px solid rgba(255,69,0,0.2); max-width:80px; }
+
+    /* ── BRACKET VIEW ── */
+    #bracket-view { padding:10px 10px 40px; display:none; }
+    #bracket-view.active { display:block; }
+    .bracket-hint { font-size:11px; color:var(--muted); text-align:center; padding:6px 0 10px; }
+    .bracket-scroll {
+      overflow:auto; -webkit-overflow-scrolling:touch;
+      border-radius:12px; border:1px solid var(--border);
+      cursor:grab;
+    }
+    .bracket-scroll:active { cursor:grabbing; }
+    .third-place-wrap {
+      margin-top:12px; padding:10px 12px;
+      background:var(--card); border:1px solid var(--border); border-radius:12px;
+    }
+    .third-place-label { font-size:10px; font-weight:700; color:var(--muted); letter-spacing:1.5px; text-transform:uppercase; margin-bottom:8px; }
+    .tp-row { display:flex; align-items:center; gap:8px; }
+    .tp-team { display:flex; align-items:center; gap:6px; flex:1; }
+    .tp-name { font-size:13px; font-weight:600; }
+    .tp-score { font-size:18px; font-weight:800; min-width:20px; text-align:center; }
+    .tp-vs { font-size:12px; color:var(--muted); }
+
+    /* ── STATES ── */
+    .center-state {
+      display:flex; flex-direction:column; align-items:center;
+      justify-content:center; padding:60px 30px; text-align:center; gap:12px;
+    }
+    .center-state .icon { font-size:44px; }
+    .center-state h2 { font-size:17px; font-weight:700; }
+    .center-state p { font-size:14px; color:var(--muted); line-height:1.5; }
+    .spinner { width:36px; height:36px; border:3px solid var(--border); border-top-color:var(--gold); border-radius:50%; animation:spin 0.7s linear infinite; }
+
+    /* ── ANIMATIONS ── */
+    @keyframes spin { to { transform:rotate(360deg); } }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.35;transform:scale(0.82)} }
+    @keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <div class="wc-icon">⚽</div>
+    <div class="header-titles">
+      <h1>WORLD CUP 2026</h1>
+      <p>KNOCKOUT STAGE · LIVE</p>
+    </div>
+  </div>
+  <div class="header-right">
+    <div id="update-time">Loading…</div>
+    <button class="refresh-btn" onclick="manualRefresh()">
+      <span class="refresh-icon" id="refresh-icon">↻</span> Refresh
+    </button>
+  </div>
+</header>
+
+<div id="live-banner"><span class="live-dot"></span> MATCHES IN PROGRESS</div>
+
+<div class="tabs-wrap">
+  <div class="tabs" id="tabs"></div>
+</div>
+
+<div id="content">
+  <div id="list-view" style="display:none">
+    <div class="center-state"><div class="spinner"></div><p>Fetching live data…</p></div>
+  </div>
+  <div id="bracket-view" class="active"></div>
+</div>
+
+<script>
+'use strict';
+
+// ── CONFIG ────────────────────────────────────────────────────────────────────
+const ROUNDS = ['Round of 32','Round of 16','Quarterfinal','Semifinal','3rd Place','Final'];
+const ROUND_LABELS = {
+  'Round of 32':'R32','Round of 16':'R16','Quarterfinal':'QF',
+  'Semifinal':'SF','3rd Place':'3rd','Final':'FINAL'
+};
+const BRACKET_ROUNDS = ['Round of 32','Round of 16','Quarterfinal','Semifinal','Final'];
+const BRACKET_COUNTS = {'Round of 32':16,'Round of 16':8,'Quarterfinal':4,'Semifinal':2,'Final':1};
+
+const KO_START = new Date('2026-06-26T00:00:00Z');
+const KO_END   = new Date('2026-07-22T00:00:00Z');
+const ESPN_SLUGS = ['fifa.world','fifa.worldcup'];
+
+// Bracket SVG geometry
+const B = {
+  H:   58,   // vertical slot height per R32 entry
+  MW:  126,  // match cell width
+  MH:  48,   // match cell height
+  GAP: 30,   // horizontal gap between rounds (connector space)
+  PAD: 14,   // outer padding
+  get CW() { return this.MW + this.GAP; },
+  get TW() { return BRACKET_ROUNDS.length * this.CW - this.GAP + this.PAD * 2; },
+  get TH() { return 16 * this.H + this.PAD * 2 + 18; }, // +18 for round labels
+};
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let allRounds   = {};
+let liveRounds  = new Set();
+let activeTab   = 'BRACKET';
+let workingSlug = null;
+let fotmobIds   = {};
+let refreshTimer, isLoading = false;
+
+// ── FLAGS ─────────────────────────────────────────────────────────────────────
+const ESPN_ISO = {
+  USA:'US',MEX:'MX',CAN:'CA',ARG:'AR',BRA:'BR',URU:'UY',COL:'CO',ECU:'EC',
+  VEN:'VE',PER:'PE',CHI:'CL',PAR:'PY',BOL:'BO',PAN:'PA',CRC:'CR',JAM:'JM',
+  HON:'HN',GTM:'GT',SLV:'SV',TTO:'TT',
+  GER:'DE',FRA:'FR',ESP:'ES',ENG:'GB',ITA:'IT',POR:'PT',NED:'NL',BEL:'BE',
+  SUI:'CH',CRO:'HR',DEN:'DK',SWE:'SE',NOR:'NO',AUT:'AT',POL:'PL',CZE:'CZ',
+  SRB:'RS',HUN:'HU',SCO:'GB',WAL:'GB',SVK:'SK',SVN:'SI',ALB:'AL',ROU:'RO',
+  UKR:'UA',GRE:'GR',TUR:'TR',GEO:'GE',ISL:'IS',FIN:'FI',IRL:'IE',
+  MAR:'MA',SEN:'SN',EGY:'EG',NGA:'NG',CIV:'CI',GHA:'GH',CMR:'CM',
+  ALG:'DZ',TUN:'TN',MLI:'ML',RSA:'ZA',
+  JPN:'JP',KOR:'KR',AUS:'AU',IRN:'IR',KSA:'SA',QAT:'QA',UAE:'AE',
+  IRQ:'IQ',CHN:'CN',IDN:'ID',THA:'TH',UZB:'UZ',NZL:'NZ',FIJ:'FJ',
+};
+function getFlag(abbrev) {
+  if (!abbrev) return '🏳️';
+  const a = abbrev.toUpperCase();
+  if (a==='ENG') return '🏴󠁧󠁢󠁥󠁮󠁧󠁿';
+  if (a==='SCO') return '🏴󠁧󠁢󠁳󠁣󠁴󠁿';
+  if (a==='WAL') return '🏴󠁧󠁢󠁷󠁬󠁳󠁿';
+  const iso = ESPN_ISO[a];
+  if (!iso) return '🏳️';
+  try { const O=127397; return String.fromCodePoint(iso.charCodeAt(0)+O, iso.charCodeAt(1)+O); }
+  catch(e) { return '🏳️'; }
+}
+
+// ── DATE UTILS ────────────────────────────────────────────────────────────────
+function toD8(d) { return d.toISOString().slice(0,10).replace(/-/g,''); }
+function allKODates() {
+  const out=[]; let d=new Date(KO_START);
+  while(d<=KO_END){ out.push(toD8(d)); d.setUTCDate(d.getUTCDate()+1); }
+  return out;
+}
+function fmtMatchTime(d) {
+  const now=new Date(), td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const md=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const diff=Math.round((md-td)/86400000);
+  const t=d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  if(diff===0) return `Today · ${t}`;
+  if(diff===1) return `Tomorrow · ${t}`;
+  if(diff===-1) return 'Yesterday';
+  return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+(diff>0?` · ${t}`:'');
+}
+function dayLabel(d) {
+  const now=new Date(), td=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const md=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const diff=Math.round((md-td)/86400000);
+  if(diff===0) return 'Today';
+  if(diff===1) return 'Tomorrow';
+  if(diff===-1) return 'Yesterday';
+  return d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+}
+
+// ── ESPN API ─────────────────────────────────────────────────────────────────
+function detectRound(event) {
+  const comp=event.competitions?.[0]||{};
+  const notes=[...(comp.notes||[]),...(event.notes||[])];
+  for (const n of notes) {
+    const t=(n.headline||n.text||'').toLowerCase();
+    if(t.includes('round of 32'))  return 'Round of 32';
+    if(t.includes('round of 16'))  return 'Round of 16';
+    if(t.includes('quarter'))      return 'Quarterfinal';
+    if(t.includes('third')||t.includes('3rd')) return '3rd Place';
+    if(t.includes('semi'))         return 'Semifinal';
+    if(t.includes('final'))        return 'Final';
+  }
+  if(event.season?.type===3||event.season?.type==='playoff') return 'Round of 32';
+  return null;
+}
+
+function parseEvent(event) {
+  const round=detectRound(event);
+  if(!round) return null;
+  const comp=event.competitions?.[0];
+  if(!comp) return null;
+  const comps=comp.competitors||[];
+  const home=comps.find(c=>c.homeAway==='home')||comps[0];
+  const away=comps.find(c=>c.homeAway==='away')||comps[1];
+  if(!home||!away) return null;
+  const st=event.status||{}, stt=st.type||{};
+  const homeA=home.team?.abbreviation||'';
+  const awayA=away.team?.abbreviation||'';
+  const homeN=home.team?.displayName||home.team?.name||'TBD';
+  const awayN=away.team?.displayName||away.team?.name||'TBD';
+  const espnLink=[...(comp.links||[])]?.find(l=>l.href?.includes('espn.com'))?.href||'';
+  return {
+    id:event.id, round,
+    date:new Date(event.date),
+    state:stt.state||'pre',
+    clock:stt.detail||stt.shortDetail||'',
+    venue:comp.venue?.fullName||comp.venue?.address?.city||'',
+    home:{name:homeN,abbrev:homeA,logo:home.team?.logos?.[0]?.href||home.team?.logo||'',flag:getFlag(homeA),score:home.score,winner:!!home.winner},
+    away:{name:awayN,abbrev:awayA,logo:away.team?.logos?.[0]?.href||away.team?.logo||'',flag:getFlag(awayA),score:away.score,winner:!!away.winner},
+    espnUrl:espnLink,
+    _fmKey:`${homeN.toLowerCase().replace(/\s+/g,'_')}_${awayN.toLowerCase().replace(/\s+/g,'_')}_${toD8(new Date(event.date))}`,
+  };
+}
+
+async function fetchESPNDate(slug,date) {
+  const r=await fetch(`https://site.api.espn.com/apis/site/v2/sports/soccer/${slug}/scoreboard?dates=${date}`,{signal:AbortSignal.timeout(8000)});
+  if(!r.ok) return [];
+  const d=await r.json();
+  return d.events||[];
+}
+async function fetchAllESPN() {
+  const dates=allKODates();
+  const slugs=workingSlug?[workingSlug]:ESPN_SLUGS;
+  const all=[];
+  for(const slug of slugs) {
+    const res=await Promise.allSettled(dates.map(d=>fetchESPNDate(slug,d)));
+    let n=0;
+    for(const r of res) if(r.status==='fulfilled'&&r.value.length>0){all.push(...r.value);n+=r.value.length;}
+    if(n>0){workingSlug=slug;break;}
+  }
+  const seen=new Set();
+  return all.filter(e=>{if(seen.has(e.id))return false;seen.add(e.id);return true;});
+}
+
+// ── FOTMOB ────────────────────────────────────────────────────────────────────
+async function tryFotmobDate(date) {
+  try {
+    const r=await fetch(`https://www.fotmob.com/api/matches?date=${date}&timezone=UTC&ccode3=USA`,{signal:AbortSignal.timeout(5000)});
+    if(!r.ok) return;
+    const d=await r.json();
+    for(const lg of (d.leagues||[])) {
+      if(lg.id!==77&&!(lg.name||'').toLowerCase().includes('world cup')) continue;
+      for(const m of (lg.matches||[])) {
+        const h=(m.home?.longName||m.home?.name||'').toLowerCase().replace(/\s+/g,'_');
+        const a=(m.away?.longName||m.away?.name||'').toLowerCase().replace(/\s+/g,'_');
+        if(m.id) fotmobIds[`${h}_${a}_${date}`]=m.id;
+      }
+    }
+  } catch(e){}
+}
+async function loadFotmob(dates){ await Promise.allSettled(dates.map(d=>tryFotmobDate(d))); }
+function getFotmobUrl(match) {
+  const id=fotmobIds[match._fmKey];
+  if(id) return `https://www.fotmob.com/match/${id}`;
+  return `https://www.fotmob.com/search?q=${encodeURIComponent(match.home.name+' '+match.away.name)}`;
+}
+
+// ── DATA PROCESSING ───────────────────────────────────────────────────────────
+function buildRounds(events) {
+  const grouped={};
+  for(const r of ROUNDS) grouped[r]=[];
+  liveRounds.clear();
+  for(const e of events) {
+    const m=parseEvent(e);
+    if(!m) continue;
+    if(!grouped[m.round]) grouped[m.round]=[];
+    grouped[m.round].push(m);
+    if(m.state==='in') liveRounds.add(m.round);
+  }
+  for(const r of ROUNDS) grouped[r].sort((a,b)=>a.date-b.date);
+  return grouped;
+}
+
+// ── BRACKET SVG ───────────────────────────────────────────────────────────────
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// Y-center of slot [roundIdx][matchIdx] in SVG coordinates
+function slotCY(ri, mi) {
+  return B.PAD + 18 + (mi*2+1) * Math.pow(2,ri) * B.H / 2;
+}
+
+function drawCell(parts, x, y, match) {
+  const home=match?.home, away=match?.away;
+  const isLive=match?.state==='in', isPost=match?.state==='post';
+  const showScore=isLive||isPost;
+  const empty=!match;
+
+  const bg     = isLive?'#1a1020': empty?'#0c0c1e':'#14142a';
+  const stroke = isLive?'rgba(255,63,63,0.45)':'#1f1f42';
+  const sw     = isLive?1.5:1;
+
+  parts.push(`<rect x="${x}" y="${y}" width="${B.MW}" height="${B.MH}" rx="7" fill="${bg}" stroke="${stroke}" stroke-width="${sw}"/>`);
+  parts.push(`<line x1="${x+1}" y1="${y+B.MH/2}" x2="${x+B.MW-1}" y2="${y+B.MH/2}" stroke="#1a1a38" stroke-width="0.5"/>`);
+
+  const cyH=y+B.MH*0.25, cyA=y+B.MH*0.75;
+
+  // home team
+  if(home&&home.name!=='TBD') {
+    parts.push(`<text x="${x+5}" y="${cyH}" font-size="15" dominant-baseline="central">${home.flag||'🏳️'}</text>`);
+    const dim=isPost&&!home.winner&&away?.winner;
+    const abbr=esc(home.abbrev||home.name.slice(0,3).toUpperCase());
+    parts.push(`<text x="${x+25}" y="${cyH}" font-size="11" fill="${dim?'#35354e':'#f0f0f0'}" font-family="-apple-system,sans-serif" font-weight="${home.winner?'700':'500'}" dominant-baseline="central">${abbr}</text>`);
+    if(showScore) parts.push(`<text x="${x+B.MW-5}" y="${cyH}" font-size="13" fill="${home.winner?'#2ecc71':'#8080a0'}" font-family="-apple-system,sans-serif" font-weight="700" dominant-baseline="central" text-anchor="end">${home.score??'0'}</text>`);
+  } else {
+    parts.push(`<text x="${x+9}" y="${cyH}" font-size="10" fill="#252545" font-family="sans-serif" dominant-baseline="central">${empty?'TBD':'TBD'}</text>`);
+  }
+
+  // away team
+  if(away&&away.name!=='TBD') {
+    parts.push(`<text x="${x+5}" y="${cyA}" font-size="15" dominant-baseline="central">${away.flag||'🏳️'}</text>`);
+    const dim=isPost&&!away.winner&&home?.winner;
+    const abbr=esc(away.abbrev||away.name.slice(0,3).toUpperCase());
+    parts.push(`<text x="${x+25}" y="${cyA}" font-size="11" fill="${dim?'#35354e':'#f0f0f0'}" font-family="-apple-system,sans-serif" font-weight="${away.winner?'700':'500'}" dominant-baseline="central">${abbr}</text>`);
+    if(showScore) parts.push(`<text x="${x+B.MW-5}" y="${cyA}" font-size="13" fill="${away.winner?'#2ecc71':'#8080a0'}" font-family="-apple-system,sans-serif" font-weight="700" dominant-baseline="central" text-anchor="end">${away.score??'0'}</text>`);
+  } else {
+    parts.push(`<text x="${x+9}" y="${cyA}" font-size="10" fill="#252545" font-family="sans-serif" dominant-baseline="central">TBD</text>`);
+  }
+
+  // live pulsing dot
+  if(isLive) parts.push(`<circle cx="${x+B.MW-8}" cy="${y+8}" r="3.5" fill="#ff3f3f"><animate attributeName="opacity" values="1;0.15;1" dur="1.4s" repeatCount="indefinite"/></circle>`);
+
+  // clickable overlay
+  const url=match?(getFotmobUrl(match)||match.espnUrl):null;
+  if(url) parts.push(`<a href="${esc(url)}" target="_blank" rel="noopener"><rect x="${x}" y="${y}" width="${B.MW}" height="${B.MH}" rx="7" fill="transparent" style="cursor:pointer"/></a>`);
+}
+
+function buildBracketSVG(rounds) {
+  const parts=[];
+  parts.push(`<rect width="${B.TW}" height="${B.TH}" fill="#0c0c1e" rx="12"/>`);
+
+  BRACKET_ROUNDS.forEach((rName, ri) => {
+    const count = BRACKET_COUNTS[rName];
+    const matches = rounds[rName] || [];
+    const x = B.PAD + ri * B.CW;
+
+    // Round label
+    parts.push(`<text x="${x+B.MW/2}" y="${B.PAD+10}" font-size="9" fill="#3a3a64" font-family="sans-serif" font-weight="700" text-anchor="middle" letter-spacing="1.5">${ROUND_LABELS[rName]}</text>`);
+
+    for(let mi=0; mi<count; mi++) {
+      const match = matches[mi]||null;
+      const cy = slotCY(ri, mi);
+      const y  = cy - B.MH/2;
+
+      drawCell(parts, x, y, match);
+
+      // Connector lines for pairs → next round
+      if(ri < BRACKET_ROUNDS.length-1 && mi%2===0 && mi+1<count) {
+        const y1  = slotCY(ri, mi);
+        const y2  = slotCY(ri, mi+1);
+        const yN  = slotCY(ri+1, Math.floor(mi/2));
+        const x1  = x + B.MW;
+        const xMid= x + B.MW + B.GAP/2;
+        const x2  = x + B.CW;
+
+        const m1=matches[mi], m2=matches[mi+1];
+        const done=m1?.state==='post'&&m2?.state==='post';
+        const lc  = done ? '#e8c84a55' : '#1c1c3a';
+        const lw  = done ? 1.5 : 1;
+
+        parts.push(`
+          <line x1="${x1}"  y1="${y1}"  x2="${xMid}" y2="${y1}"  stroke="${lc}" stroke-width="${lw}" stroke-linecap="round"/>
+          <line x1="${xMid}" y1="${y1}" x2="${xMid}" y2="${y2}"  stroke="${lc}" stroke-width="${lw}" stroke-linecap="round"/>
+          <line x1="${x1}"  y1="${y2}"  x2="${xMid}" y2="${y2}"  stroke="${lc}" stroke-width="${lw}" stroke-linecap="round"/>
+          <line x1="${xMid}" y1="${yN}" x2="${x2}"  y2="${yN}"  stroke="${lc}" stroke-width="${lw}" stroke-linecap="round"/>
+        `);
+      }
+    }
+  });
+
+  return `<svg width="${B.TW}" height="${B.TH}" xmlns="http://www.w3.org/2000/svg" style="display:block">${parts.join('')}</svg>`;
+}
+
+function renderBracketView() {
+  const bv=document.getElementById('bracket-view');
+  const tp=allRounds['3rd Place']?.[0]||null;
+
+  const tp3html = tp ? `
+    <div class="third-place-wrap">
+      <div class="third-place-label">🥉 3rd Place Match</div>
+      <div class="tp-row">
+        <div class="tp-team"><span style="font-size:20px">${tp.home.flag}</span><span class="tp-name">${tp.home.name}</span></div>
+        ${tp.state!=='pre'?`<span class="tp-score" style="${tp.home.winner?'color:var(--win)':''}">${tp.home.score??'0'}</span><span class="tp-vs">–</span><span class="tp-score" style="${tp.away.winner?'color:var(--win)':''}">${tp.away.score??'0'}</span>`:
+        `<span class="tp-vs" style="flex:0.3;text-align:center">vs</span>`}
+        <div class="tp-team" style="justify-content:flex-end;flex-direction:row-reverse"><span style="font-size:20px">${tp.away.flag}</span><span class="tp-name">${tp.away.name}</span></div>
+      </div>
+      <div style="margin-top:8px;display:flex;gap:7px">
+        <a href="${getFotmobUrl(tp)}" target="_blank" rel="noopener" class="btn-stats btn-fotmob">📊 Fotmob Stats</a>
+        ${tp.espnUrl?`<a href="${tp.espnUrl}" target="_blank" rel="noopener" class="btn-stats btn-espn">ESPN</a>`:''}
+      </div>
+    </div>` : '';
+
+  bv.innerHTML = `
+    <div class="bracket-hint">← Scroll &amp; pinch to explore · Tap any match for stats →</div>
+    <div class="bracket-scroll">${buildBracketSVG(allRounds)}</div>
+    ${tp3html}
+  `;
+}
+
+// ── LIST VIEW ─────────────────────────────────────────────────────────────────
+function teamLogoHTML(team) {
+  if(team.logo) return `<img class="team-logo" src="${team.logo}" onerror="this.style.display='none';this.nextSibling.style.display='block'" alt=""><span class="team-flag-lg" style="display:none">${team.flag}</span>`;
+  return `<span class="team-flag-lg">${team.flag}</span>`;
+}
+function matchCardHTML(match, delay) {
+  const {home,away,state,clock,venue,espnUrl}=match;
+  const isLive=state==='in', isPost=state==='post', isPre=state==='pre';
+  const homeLoser=isPost&&!home.winner&&away.winner;
+  const awayLoser=isPost&&!away.winner&&home.winner;
+  let pillCls,pillTxt;
+  if(isLive)     {pillCls='pill-live';pillTxt=`<span class="live-dot"></span>${clock||'LIVE'}`;}
+  else if(isPre) {pillCls='pill-pre'; pillTxt=fmtMatchTime(match.date);}
+  else           {pillCls='pill-post';pillTxt=`FT${clock?' · '+clock:''}`;}
+  const showScore=isLive||isPost;
+  function score(t){ return showScore?`<span class="team-score${t.winner?' win':''}">${t.score??'0'}</span>`:`<span class="team-score dash">–</span>`; }
+  const fmUrl=getFotmobUrl(match);
+  return `
+<div class="match-card ${isLive?'live':''}" style="animation-delay:${delay||0}ms">
+  <div class="mc-head"><span class="mc-venue">${venue}</span><span class="status-pill ${pillCls}">${pillTxt}</span></div>
+  <div class="mc-body">
+    <div class="team-row"><div class="team-logo-wrap">${teamLogoHTML(home)}</div><span class="team-name${homeLoser?' loser':''}">${home.name}</span>${score(home)}</div>
+    <div class="mc-divider"></div>
+    <div class="team-row"><div class="team-logo-wrap">${teamLogoHTML(away)}</div><span class="team-name${awayLoser?' loser':''}">${away.name}</span>${score(away)}</div>
+  </div>
+  <div class="mc-foot">
+    <a href="${fmUrl}" target="_blank" rel="noopener" class="btn-stats btn-fotmob">📊 Fotmob Stats</a>
+    ${espnUrl?`<a href="${espnUrl}" target="_blank" rel="noopener" class="btn-stats btn-espn">ESPN</a>`:''}
+  </div>
+</div>`;
+}
+function renderListView() {
+  const lv=document.getElementById('list-view');
+  const matches=allRounds[activeTab]||[];
+  if(!matches.length) {
+    const hasAny=ROUNDS.some(r=>allRounds[r]?.length>0);
+    lv.innerHTML=`<div class="center-state"><div class="icon">${hasAny?'📅':'🏆'}</div><h2>${hasAny?activeTab+' — Coming Soon':'Bracket Incoming'}</h2><p>${hasAny?'Matches will appear once this round is set.':'Check back when the group stage ends.'}</p></div>`;
+    return;
+  }
+  const byDay=new Map();
+  for(const m of matches){const k=dayLabel(m.date);if(!byDay.has(k))byDay.set(k,[]);byDay.get(k).push(m);}
+  let html=''; let i=0;
+  for(const [day,dm] of byDay){html+=`<div class="date-label">${day}</div>`;for(const m of dm){html+=matchCardHTML(m,i*40);i++;}}
+  lv.innerHTML=html;
+}
+
+// ── TABS & ROUTING ────────────────────────────────────────────────────────────
+function renderTabs() {
+  const tabs=document.getElementById('tabs');
+  const defs=[
+    {id:'BRACKET',label:'⊞ BRACKET',cls:'bracket-tab'},
+    ...ROUNDS.filter(r=>r!=='3rd Place').map(r=>({id:r,label:ROUND_LABELS[r],cls:''}))
+  ];
+  tabs.innerHTML=defs.map(({id,label,cls})=>{
+    const isLive=liveRounds.has(id);
+    const count=id!=='BRACKET'&&allRounds[id]?.length?`<span class="tab-count">${allRounds[id].length}</span>`:'';
+    const dot=isLive?`<span class="live-dot" style="width:6px;height:6px;margin-right:0"></span>`:'';
+    const clist=['tab',cls,id===activeTab?'active':'',isLive?'has-live':''].filter(Boolean).join(' ');
+    return `<div class="${clist}" onclick="setTab('${id}')">${dot}${label}${count}</div>`;
+  }).join('');
+}
+
+function setTab(id) {
+  activeTab=id;
+  const lv=document.getElementById('list-view');
+  const bv=document.getElementById('bracket-view');
+  if(id==='BRACKET') {
+    lv.style.display='none'; bv.classList.add('active');
+    renderBracketView();
+  } else {
+    lv.style.display=''; bv.classList.remove('active');
+    renderListView();
+  }
+  renderTabs();
+  setTimeout(()=>document.querySelector('.tab.active')?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'}),60);
+}
+
+function renderAll() {
+  renderTabs();
+  if(activeTab==='BRACKET') renderBracketView();
+  else renderListView();
+  document.getElementById('live-banner').classList.toggle('show',liveRounds.size>0);
+}
+
+// ── REFRESH ───────────────────────────────────────────────────────────────────
+async function doRefresh() {
+  if(isLoading) return;
+  isLoading=true;
+  document.getElementById('refresh-icon').classList.add('spinning');
+  try {
+    const dates=allKODates();
+    const [events]=await Promise.all([fetchAllESPN(), loadFotmob(dates)]);
+    allRounds=buildRounds(events);
+    renderAll();
+    document.getElementById('update-time').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  } catch(e) {
+    console.error(e);
+  } finally {
+    isLoading=false;
+    document.getElementById('refresh-icon').classList.remove('spinning');
+    clearTimeout(refreshTimer);
+    refreshTimer=setTimeout(doRefresh, liveRounds.size>0?30_000:300_000);
+  }
+}
+function manualRefresh(){ clearTimeout(refreshTimer); doRefresh(); }
+
+// ── INIT ──────────────────────────────────────────────────────────────────────
+for(const r of ROUNDS) allRounds[r]=[];
+renderTabs();
+renderBracketView(); // show empty bracket structure immediately
+doRefresh();
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){clearTimeout(refreshTimer);doRefresh();} });
+</script>
+</body>
+</html>

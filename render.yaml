@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: wc2026-bracket
+    env: static
+    staticPublishPath: .
+    buildCommand: ""
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
