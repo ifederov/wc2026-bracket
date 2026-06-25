@@ -319,6 +319,57 @@ function dayLabel(d) {
   return d.toLocaleDateString([],{weekday:'long',month:'long',day:'numeric',year:'numeric'});
 }
 
+// ── STATIC WC 2026 BRACKET ────────────────────────────────────────────────────
+// Sourced from Fotmob playoff data 2026-06-25. R32 fully confirmed; R16+ TBD.
+const WC26_BRACKET = [
+  // Round of 32
+  {r:'Round of 32',h:'South Africa',hs:'RSA',a:'Canada',     as:'CAN',fmId:4653705,utc:'2026-06-28T17:00:00Z'},
+  {r:'Round of 32',h:'Brazil',      hs:'BRA',a:'Japan',      as:'JPN',fmId:4653711,utc:'2026-06-29T15:00:00Z'},
+  {r:'Round of 32',h:'Germany',     hs:'GER',a:'Paraguay',   as:'PAR',fmId:4653703,utc:'2026-06-29T18:30:00Z'},
+  {r:'Round of 32',h:'Netherlands', hs:'NED',a:'Morocco',    as:'MAR',fmId:4653706,utc:'2026-06-29T23:00:00Z'},
+  {r:'Round of 32',h:'Ivory Coast', hs:'CIV',a:'Norway',     as:'NOR',fmId:4653712,utc:'2026-06-30T15:00:00Z'},
+  {r:'Round of 32',h:'France',      hs:'FRA',a:'Sweden',     as:'SWE',fmId:4653704,utc:'2026-06-30T19:00:00Z'},
+  {r:'Round of 32',h:'Mexico',      hs:'MEX',a:'Scotland',   as:'SCO',fmId:4653713,utc:'2026-06-30T23:00:00Z'},
+  {r:'Round of 32',h:'England',     hs:'ENG',a:'Ecuador',    as:'ECU',fmId:4653714,utc:'2026-07-01T14:00:00Z'},
+  {r:'Round of 32',h:'Egypt',       hs:'EGY',a:'South Korea',as:'KOR',fmId:4653710,utc:'2026-07-01T18:00:00Z'},
+  {r:'Round of 32',h:'USA',         hs:'USA',a:'Bosnia and Herzegovina',as:'BIH',fmId:4653709,utc:'2026-07-01T22:00:00Z'},
+  {r:'Round of 32',h:'Spain',       hs:'ESP',a:'Austria',    as:'AUT',fmId:4653708,utc:'2026-07-02T17:00:00Z'},
+  {r:'Round of 32',h:'Portugal',    hs:'POR',a:'Ghana',      as:'GHA',fmId:4653707,utc:'2026-07-02T21:00:00Z'},
+  {r:'Round of 32',h:'Switzerland', hs:'SUI',a:'Algeria',    as:'ALG',fmId:4653717,utc:'2026-07-03T01:00:00Z'},
+  {r:'Round of 32',h:'Australia',   hs:'AUS',a:'Iran',       as:'IRN',fmId:4653716,utc:'2026-07-03T16:00:00Z'},
+  {r:'Round of 32',h:'Argentina',   hs:'ARG',a:'Uruguay',    as:'URU',fmId:4653715,utc:'2026-07-03T20:00:00Z'},
+  {r:'Round of 32',h:'Colombia',    hs:'COL',a:'Croatia',    as:'CRO',fmId:4653718,utc:'2026-07-03T23:30:00Z'},
+  // Round of 16 — teams TBD
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653843,utc:'2026-07-04T15:00:00Z'},
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653842,utc:'2026-07-04T19:00:00Z'},
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653846,utc:'2026-07-05T18:00:00Z'},
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653847,utc:'2026-07-05T22:00:00Z'},
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653844,utc:'2026-07-06T17:00:00Z'},
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653845,utc:'2026-07-06T22:00:00Z'},
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653848,utc:'2026-07-07T14:00:00Z'},
+  {r:'Round of 16',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653849,utc:'2026-07-07T18:00:00Z'},
+  // Quarterfinals — TBD
+  {r:'Quarterfinal',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653851,utc:'2026-07-09T18:00:00Z'},
+  {r:'Quarterfinal',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653853,utc:'2026-07-10T17:00:00Z'},
+  {r:'Quarterfinal',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653852,utc:'2026-07-11T19:00:00Z'},
+  {r:'Quarterfinal',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653854,utc:'2026-07-11T23:00:00Z'},
+  // Semifinals — TBD
+  {r:'Semifinal',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653855,utc:'2026-07-14T17:00:00Z'},
+  {r:'Semifinal',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653856,utc:'2026-07-15T17:00:00Z'},
+  // Final — TBD
+  {r:'Final',h:'TBD',hs:'',a:'TBD',as:'',fmId:4653858,utc:'2026-07-19T17:00:00Z'},
+];
+
+function bracketToMatch(b) {
+  const date=new Date(b.utc);
+  return {
+    id:`fm_${b.fmId}`, round:b.r, date, state:'pre', clock:'', venue:'',
+    home:{name:b.h,abbrev:b.hs,logo:'',flag:getFlag(b.hs),score:null,winner:false},
+    away:{name:b.a,abbrev:b.as,logo:'',flag:getFlag(b.as),score:null,winner:false},
+    espnUrl:'', _fmKey:'', _fotmobId:b.fmId,
+  };
+}
+
 // ── ESPN API ─────────────────────────────────────────────────────────────────
 function normalizeRoundName(s) {
   if(!s) return null;
@@ -331,6 +382,16 @@ function normalizeRoundName(s) {
   if(t.match(/\bfinal\b/))       return 'Final';
   return null;
 }
+// Infer round from match date when ESPN doesn't label it
+function roundFromDate(d) {
+  const t=d.getTime();
+  if(t<new Date('2026-07-04T00:00:00Z').getTime()) return 'Round of 32';
+  if(t<new Date('2026-07-08T00:00:00Z').getTime()) return 'Round of 16';
+  if(t<new Date('2026-07-13T00:00:00Z').getTime()) return 'Quarterfinal';
+  if(t<new Date('2026-07-17T00:00:00Z').getTime()) return 'Semifinal';
+  if(t<new Date('2026-07-19T12:00:00Z').getTime()) return '3rd Place';
+  return 'Final';
+}
 function detectRound(event) {
   const comp=event.competitions?.[0]||{};
   const notes=[...(comp.notes||[]),...(event.notes||[])];
@@ -338,10 +399,11 @@ function detectRound(event) {
     const r=normalizeRoundName(n.headline||n.text||'');
     if(r) return r;
   }
-  // ESPN sometimes puts round in the event name itself
   const r=normalizeRoundName(event.name||'');
   if(r) return r;
   if(event.season?.type===3||event.season?.type==='playoff') return 'Round of 32';
+  // Fallback: infer from date (handles ESPN season type 13801)
+  if(event.date) return roundFromDate(new Date(event.date));
   return null;
 }
 
@@ -394,96 +456,8 @@ async function fetchAllESPN() {
 }
 
 // ── FOTMOB ────────────────────────────────────────────────────────────────────
-// 1. League bracket endpoint — gives full knockout bracket with qualified teams
-async function fetchFotmobLeagueBracket() {
-  try {
-    // Try WC 2026 league (may be 77 or different ID — try both)
-    for (const id of [77, 6]) {
-      const r=await fetch(`https://www.fotmob.com/api/leagues?id=${id}&ccode3=USA&timezone=UTC`,{signal:AbortSignal.timeout(8000)});
-      if(!r.ok) continue;
-      const d=await r.json();
-      const name=(d.details?.name||d.overview?.name||'').toLowerCase();
-      if(!name.includes('world cup')&&!name.includes('fifa')) continue;
-
-      const matches=[];
-      const knockout=d.knockout||d.overview?.knockout;
-      if(!knockout?.rounds) continue;
-
-      for(const round of knockout.rounds) {
-        const roundName=normalizeRoundName(round.name||round.roundName||'');
-        if(!roundName) continue;
-        for(const m of (round.matches||[])) {
-          const fm=parseFotmobMatch(m, roundName);
-          if(fm) matches.push(fm);
-        }
-      }
-      if(matches.length>0) return matches;
-    }
-  } catch(e){}
-  return [];
-}
-
-function parseFotmobMatch(m, roundName) {
-  const homeN=m.home?.longName||m.home?.name||'TBD';
-  const awayN=m.away?.longName||m.away?.name||'TBD';
-  const homeId=m.home?.id;
-  const awayId=m.away?.id;
-  const utc=m.status?.utcTime||m.utcTime||null;
-  const started=!!m.status?.started;
-  const finished=!!m.status?.finished;
-  const state=finished?'post':started?'in':'pre';
-  const homeScore=m.home?.score??m.homeScore?.current??null;
-  const awayScore=m.away?.score??m.awayScore?.current??null;
-  const homeWinner=finished&&homeScore!==null&&awayScore!==null&&homeScore>awayScore;
-  const awayWinner=finished&&homeScore!==null&&awayScore!==null&&awayScore>homeScore;
-
-  // Cache Fotmob match ID for direct linking
-  if(m.id) {
-    const hk=homeN.toLowerCase().replace(/\s+/g,'_');
-    const ak=awayN.toLowerCase().replace(/\s+/g,'_');
-    const dk=utc?toD8(new Date(utc)):'';
-    if(dk) fotmobIds[`${hk}_${ak}_${dk}`]=m.id;
-  }
-
-  // Try to get abbreviation/flag from name
-  const homeAbbrev=m.home?.shortName||homeN.slice(0,3).toUpperCase();
-  const awayAbbrev=m.away?.shortName||awayN.slice(0,3).toUpperCase();
-
-  return {
-    id:`fm_${m.id||Math.random()}`,
-    round:roundName,
-    date:utc?new Date(utc):new Date('2026-07-01T00:00:00Z'),
-    state,
-    clock:m.status?.liveTime?.short||'',
-    venue:m.venue?.name||'',
-    home:{name:homeN,abbrev:homeAbbrev,logo:'',flag:getFlag(homeAbbrev),score:homeScore,winner:homeWinner},
-    away:{name:awayN,abbrev:awayAbbrev,logo:'',flag:getFlag(awayAbbrev),score:awayScore,winner:awayWinner},
-    espnUrl:'',
-    _fmKey:'',
-    _fotmobId:m.id||null,
-  };
-}
-
-// 2. Per-date match fetch — for Fotmob match IDs to enable direct links
-async function tryFotmobDate(date) {
-  try {
-    const r=await fetch(`https://www.fotmob.com/api/matches?date=${date}&timezone=UTC&ccode3=USA`,{signal:AbortSignal.timeout(5000)});
-    if(!r.ok) return;
-    const d=await r.json();
-    for(const lg of (d.leagues||[])) {
-      if(lg.id!==77&&!(lg.name||'').toLowerCase().includes('world cup')) continue;
-      for(const m of (lg.matches||[])) {
-        const h=(m.home?.longName||m.home?.name||'').toLowerCase().replace(/\s+/g,'_');
-        const a=(m.away?.longName||m.away?.name||'').toLowerCase().replace(/\s+/g,'_');
-        if(m.id) fotmobIds[`${h}_${a}_${date}`]=m.id;
-      }
-    }
-  } catch(e){}
-}
-async function loadFotmob(dates){ await Promise.allSettled(dates.map(d=>tryFotmobDate(d))); }
-
 function getFotmobUrl(match) {
-  const id=match._fotmobId||fotmobIds[match._fmKey];
+  const id=match._fotmobId;
   if(id) return `https://www.fotmob.com/match/${id}`;
   if(match.home.name!=='TBD'&&match.away.name!=='TBD')
     return `https://www.fotmob.com/search?q=${encodeURIComponent(match.home.name+' '+match.away.name)}`;
@@ -716,47 +690,62 @@ function renderAll() {
 }
 
 // ── MERGE ─────────────────────────────────────────────────────────────────────
-function teamPairKey(a, b) {
-  return [a,b].map(s=>s.trim().toLowerCase()).sort().join('|');
-}
+// Bracket base = hard-coded WC26_BRACKET (all team names confirmed).
+// ESPN events overlay live scores / final results by date-matching.
+function normName(s){ return (s||'').toLowerCase().replace(/[\s\-\.]/g,''); }
 
-function mergeMatchLists(espnEvents, fmMatches) {
-  const espn=[];
+function overlayESPN(base, espnEvents) {
+  liveRounds.clear();
+  // Build ESPN lookup by date (ms) for fast matching
+  const espnByDate=new Map();
   for(const e of espnEvents) {
     const m=parseEvent(e);
-    if(m) espn.push(m);
+    if(!m) continue;
+    // Round to nearest 5-min bucket so slight mismatches still hit
+    const bucket=Math.round(m.date.getTime()/300000)*300000;
+    espnByDate.set(bucket, m);
+    // Also index by exact ms
+    espnByDate.set(m.date.getTime(), m);
   }
-  const fmByPair=new Map();
-  for(const m of fmMatches) {
-    fmByPair.set(teamPairKey(m.home.name, m.away.name), m);
-  }
-  const merged=[];
-  const seen=new Set();
-  for(const m of espn) {
-    const key=teamPairKey(m.home.name, m.away.name);
-    const fm=fmByPair.get(key);
-    if(fm && !m._fotmobId) m._fotmobId=fm._fotmobId;
-    merged.push(m);
-    seen.add(key);
-  }
-  for(const m of fmMatches) {
-    const key=teamPairKey(m.home.name, m.away.name);
-    if(!seen.has(key) && (m.home.name!=='TBD'||m.away.name!=='TBD')) {
-      merged.push(m);
-      seen.add(key);
+
+  for(const slot of base) {
+    const bucket=Math.round(slot.date.getTime()/300000)*300000;
+    let em=espnByDate.get(bucket)||espnByDate.get(slot.date.getTime());
+
+    // Fallback: find ESPN event within ±45 min (handles minor date discrepancies)
+    if(!em) {
+      for(const [ts, ev] of espnByDate) {
+        if(Math.abs(ts - slot.date.getTime()) < 45*60*1000) { em=ev; break; }
+      }
     }
+
+    if(em) {
+      slot.state=em.state;
+      slot.clock=em.clock;
+      slot.espnUrl=em.espnUrl;
+      if(em.home.score!=null) slot.home.score=em.home.score;
+      if(em.away.score!=null) slot.away.score=em.away.score;
+      slot.home.winner=em.home.winner;
+      slot.away.winner=em.away.winner;
+      // If slot had TBD, fill from ESPN once team is known
+      if(slot.home.name==='TBD'&&em.home.name!=='TBD') {
+        slot.home.name=em.home.name; slot.home.abbrev=em.home.abbrev; slot.home.flag=em.home.flag;
+      }
+      if(slot.away.name==='TBD'&&em.away.name!=='TBD') {
+        slot.away.name=em.away.name; slot.away.abbrev=em.away.abbrev; slot.away.flag=em.away.flag;
+      }
+    }
+    if(slot.state==='in') liveRounds.add(slot.round);
   }
-  return merged;
+  return base;
 }
 
-function buildRoundsFromMerged(matches) {
+function buildRoundsFromBase(matches) {
   const grouped={};
   for(const r of ROUNDS) grouped[r]=[];
-  liveRounds.clear();
   for(const m of matches) {
     if(!grouped[m.round]) grouped[m.round]=[];
     grouped[m.round].push(m);
-    if(m.state==='in') liveRounds.add(m.round);
   }
   for(const r of ROUNDS) grouped[r].sort((a,b)=>a.date-b.date);
   return grouped;
@@ -768,14 +757,10 @@ async function doRefresh() {
   isLoading=true;
   document.getElementById('refresh-icon').classList.add('spinning');
   try {
-    const dates=allKODates();
-    const [espnEvents, fmBracket]=await Promise.all([
-      fetchAllESPN(),
-      fetchFotmobLeagueBracket(),
-      loadFotmob(dates)
-    ]);
-    const merged=mergeMatchLists(espnEvents, fmBracket);
-    allRounds=buildRoundsFromMerged(merged);
+    const base=WC26_BRACKET.map(bracketToMatch);
+    const espnEvents=await fetchAllESPN();
+    overlayESPN(base, espnEvents);
+    allRounds=buildRoundsFromBase(base);
     renderAll();
     document.getElementById('update-time').textContent='Updated '+new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
   } catch(e) {
